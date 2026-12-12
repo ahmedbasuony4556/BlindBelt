@@ -264,7 +264,7 @@
   </div>
 
   <div id="stairsCard" class="card stairs-box hidden">
-    &#9888;&#65039; MH-B IR = 1 (DROP-OFF / BUZZER ON)
+    &#9888;&#65039; MH-B IR PROXIMITY TRIGGERED (BUZZER ON)
   </div>
 
   <div class="card">
@@ -528,7 +528,7 @@
         playAlarmBeep();
         if (!lastFall) addLog("FALL DETECTED", "fall");
       }
-      if (stairs && !lastStairs) addLog("Stairs / Drop-off detected", "stairs");
+      if (stairs && !lastStairs) addLog("MH-B IR close alert", "stairs");
       if (dist < 30 && !lastNearDanger) addLog(`Close obstacle (${dist} cm)`);
 
       lastFall = fall;
