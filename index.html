@@ -264,12 +264,12 @@
   </div>
 
   <div id="stairsCard" class="card stairs-box hidden">
-    &#9888;&#65039; STAIRS / DROP-OFF DETECTED
+    &#9888;&#65039; MH-B IR = 1 (DROP-OFF / BUZZER ON)
   </div>
 
   <div class="card">
     <div class="row">
-      <span class="label">Front Obstacle Distance</span>
+      <span class="label">Front Obstacle (Ultrasonic)</span>
       <span id="distZone" class="sub">Waiting for data...</span>
     </div>
     <div id="distVal" class="big-val">-- cm</div>
@@ -278,12 +278,12 @@
 
   <div class="card">
     <div class="row">
-      <span class="label">Active Trigger</span>
-      <span id="actReason" class="badge">CLEAR</span>
+      <span class="label">1-to-1 Sensor &rarr; Actuator Status</span>
+      <span id="actReason" class="badge ok">POSTURE OK</span>
     </div>
     <div class="pill-row">
-      <div id="vibPill" class="pill">VIB: OFF</div>
-      <div id="buzPill" class="pill">BUZZER: OFF</div>
+      <div id="vibPill" class="pill">VIB: 0%</div>
+      <div id="buzPill" class="pill">IR 0 &rarr; OFF</div>
       <div id="srvPill" class="pill">SERVO: 0&deg;</div>
     </div>
   </div>
@@ -311,21 +311,10 @@
       </label>
     </div>
 
-    <div class="row" style="margin-top:12px">
-      <div>
-        <div class="label">Stairs Sensor (IR)</div>
-        <div id="stairsSub" class="sub">Enabled (Drop-off detection ON)</div>
-      </div>
-      <label class="switch">
-        <input id="stairsToggle" type="checkbox" checked>
-        <span class="slider-round"></span>
-      </label>
-    </div>
-
     <div class="slider-wrap">
       <div class="row">
-        <span class="label">Near Alert Threshold</span>
-        <span id="threshLabel" style="font-weight:700;color:var(--accent)">80 cm</span>
+        <span class="label">Vibration Max Range</span>
+        <span id="threshLabel" style="font-weight:700;color:var(--accent)">150 cm</span>
       </div>
       <input id="threshSlider" type="range" min="20" max="200" step="5" value="80">
     </div>
@@ -499,33 +488,32 @@
         $("modeToggle").checked = d.mode;
         $("modeSub").textContent = d.mode ? "Active (Haptic + Audio)" : "Muted (Commands Only)";
       }
-      if (typeof d.stEn === "boolean") {
-        $("stairsToggle").checked = d.stEn;
-        $("stairsSub").textContent = d.stEn ? "Enabled (Drop-off detection ON)" : "Disabled (Obstacle-only test)";
+      if (typeof d.near === "number") {
+        $("threshLabel").textContent = `${d.near + 70} cm`;
       }
 
       if (d.act) {
         const labels = {
-          CLEAR: "CLEAR",
-          FAR: `FAR (${near}-${near + 70} cm)`,
-          NEAR: `NEAR (30-${near} cm)`,
-          CRIT: "CRITICAL (< 30 cm)",
-          STAIRS: "STAIRS (IR)",
-          FALL: "FALL SOS!",
-          FIND: "FIND MY BELT",
+          OK: "POSTURE OK",
+          TILT: "TILT > 45°",
+          FALL: "FALL TAPPER!",
           TAP: "REMOTE SERVO TAP",
           MUTED: "MUTED"
         };
         const r = $("actReason");
         r.textContent = labels[d.act] || d.act;
-        r.className = "badge " + (d.act === "FALL" || d.act === "CRIT" ? "err" : (d.act === "STAIRS" || d.act === "NEAR" ? "wait" : (d.act === "CLEAR" ? "ok" : "")));
+        r.className = "badge " + (d.act === "FALL" ? "err" : (d.act === "TILT" ? "wait" : (d.act === "OK" ? "ok" : "")));
       }
-      if (typeof d.vib === "boolean") {
+      if (typeof d.vib === "number") {
+        $("vibPill").textContent = `VIB: ${d.vib}%`;
+        $("vibPill").className = "pill" + (d.vib >= 75 ? " warn" : (d.vib > 0 ? " on" : ""));
+      } else if (typeof d.vib === "boolean") {
         $("vibPill").textContent = d.vib ? "VIB: ON" : "VIB: OFF";
         $("vibPill").className = "pill" + (d.vib ? " on" : "");
       }
+      const irBit = (typeof d.ir === "number") ? d.ir : (stairs ? 1 : 0);
       if (typeof d.buz === "boolean") {
-        $("buzPill").textContent = d.buz ? "BUZZER: ON" : "BUZZER: OFF";
+        $("buzPill").textContent = `IR ${irBit} → ${d.buz ? "ON" : "OFF"}`;
         $("buzPill").className = "pill" + (d.buz ? " warn" : "");
       }
       if (typeof d.srv === "number") {
@@ -706,12 +694,7 @@
       $("modeSub").textContent = on ? "Active (Haptic + Audio)" : "Muted (Commands Only)";
       sendCommand("mode", on ? "1" : "0");
     };
-    $("stairsToggle").onchange = e => {
-      const on = e.target.checked;
-      $("stairsSub").textContent = on ? "Enabled (Drop-off detection ON)" : "Disabled (Obstacle-only test)";
-      sendCommand("stairs", on ? "1" : "0");
-    };
-    $("threshSlider").oninput = e => { $("threshLabel").textContent = `${e.target.value} cm`; };
+    $("threshSlider").oninput = e => { $("threshLabel").textContent = `${Number(e.target.value) + 70} cm`; };
     $("threshSlider").onchange = e => sendCommand("threshold", e.target.value);
     $("clearLogBtn").onclick = () => { localStorage.removeItem(LOG_KEY); renderLogs([]); };
     $("mapBtn").onclick = () => {
