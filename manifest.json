@@ -1,0 +1,16 @@
+{
+  "name": "Smart Guide Belt",
+  "short_name": "GuideBelt",
+  "description": "Lightweight IoT Caregiver Monitor for Smart Guide Belt",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
