@@ -198,6 +198,19 @@
     .log-item.fall { border-left-color: var(--danger); }
     .log-item.stairs { border-left-color: var(--warn); }
     .hint { font-size: 0.74rem; color: var(--muted); text-align: center; margin-top: 6px; }
+    .pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .pill {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .pill.on { border-color: var(--ok); color: #86efac; background: #052e16; }
+    .pill.warn { border-color: var(--warn); color: #fde68a; background: #422006; }
   </style>
 </head>
 <body>
@@ -263,6 +276,18 @@
     <div class="bar-bg"><div id="distBar" class="bar-fill"></div></div>
   </div>
 
+  <div class="card">
+    <div class="row">
+      <span class="label">Active Trigger</span>
+      <span id="actReason" class="badge">CLEAR</span>
+    </div>
+    <div class="pill-row">
+      <div id="vibPill" class="pill">VIB: OFF</div>
+      <div id="buzPill" class="pill">BUZZER: OFF</div>
+      <div id="srvPill" class="pill">SERVO: 0&deg;</div>
+    </div>
+  </div>
+
   <div class="grid2">
     <div class="card">
       <div class="label">Steps</div>
@@ -282,6 +307,17 @@
       </div>
       <label class="switch">
         <input id="modeToggle" type="checkbox" checked>
+        <span class="slider-round"></span>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <div>
+        <div class="label">Stairs Sensor (IR)</div>
+        <div id="stairsSub" class="sub">Enabled (Drop-off detection ON)</div>
+      </div>
+      <label class="switch">
+        <input id="stairsToggle" type="checkbox" checked>
         <span class="slider-round"></span>
       </label>
     </div>
@@ -463,6 +499,39 @@
         $("modeToggle").checked = d.mode;
         $("modeSub").textContent = d.mode ? "Active (Haptic + Audio)" : "Muted (Commands Only)";
       }
+      if (typeof d.stEn === "boolean") {
+        $("stairsToggle").checked = d.stEn;
+        $("stairsSub").textContent = d.stEn ? "Enabled (Drop-off detection ON)" : "Disabled (Obstacle-only test)";
+      }
+
+      if (d.act) {
+        const labels = {
+          CLEAR: "CLEAR",
+          FAR: `FAR (${near}-${near + 70} cm)`,
+          NEAR: `NEAR (30-${near} cm)`,
+          CRIT: "CRITICAL (< 30 cm)",
+          STAIRS: "STAIRS (IR)",
+          FALL: "FALL SOS!",
+          FIND: "FIND MY BELT",
+          TAP: "REMOTE SERVO TAP",
+          MUTED: "MUTED"
+        };
+        const r = $("actReason");
+        r.textContent = labels[d.act] || d.act;
+        r.className = "badge " + (d.act === "FALL" || d.act === "CRIT" ? "err" : (d.act === "STAIRS" || d.act === "NEAR" ? "wait" : (d.act === "CLEAR" ? "ok" : "")));
+      }
+      if (typeof d.vib === "boolean") {
+        $("vibPill").textContent = d.vib ? "VIB: ON" : "VIB: OFF";
+        $("vibPill").className = "pill" + (d.vib ? " on" : "");
+      }
+      if (typeof d.buz === "boolean") {
+        $("buzPill").textContent = d.buz ? "BUZZER: ON" : "BUZZER: OFF";
+        $("buzPill").className = "pill" + (d.buz ? " warn" : "");
+      }
+      if (typeof d.srv === "number") {
+        $("srvPill").textContent = `SERVO: ${d.srv}°`;
+        $("srvPill").className = "pill" + (d.srv > 0 ? " on" : "");
+      }
 
       $("stairsCard").classList.toggle("hidden", !stairs);
       $("fallCard").classList.toggle("hidden", !fall);
@@ -636,6 +705,11 @@
       const on = e.target.checked;
       $("modeSub").textContent = on ? "Active (Haptic + Audio)" : "Muted (Commands Only)";
       sendCommand("mode", on ? "1" : "0");
+    };
+    $("stairsToggle").onchange = e => {
+      const on = e.target.checked;
+      $("stairsSub").textContent = on ? "Enabled (Drop-off detection ON)" : "Disabled (Obstacle-only test)";
+      sendCommand("stairs", on ? "1" : "0");
     };
     $("threshSlider").oninput = e => { $("threshLabel").textContent = `${e.target.value} cm`; };
     $("threshSlider").onchange = e => sendCommand("threshold", e.target.value);
